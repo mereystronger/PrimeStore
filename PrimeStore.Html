@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrimeStore | Ваш любимый маркетплейс</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --dark: #1f2937;
+            --bg: #f3f4f6;
+            --white: #ffffff;
+            --gray: #9ca3af;
+            --text: #1f2937;
+            --card-bg: #ffffff;
+        }
+
+        /* Темная тема */
+        body.dark-mode {
+            --dark: #f3f4f6;
+            --bg: #111827;
+            --white: #1f2937;
+            --text: #f3f4f6;
+            --card-bg: #374151;
+            --gray: #6b7280;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; transition: background 0.3s, color 0.3s; }
+
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 70px; }
+
+        .app-container { max-width: 1200px; margin: 0 auto; background: var(--bg); min-height: 100vh; }
+
+        /* Шапка */
+        header {
+            background: var(--white);
+            padding: 15px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); flex-wrap: wrap; gap: 15px;
+        }
+
+        .logo { font-size: 26px; font-weight: 900; color: var(--primary); }
+        
+        .location {
+            display: flex; align-items: center; gap: 8px; color: var(--text);
+            cursor: pointer; font-size: 14px; font-weight: 500;
+            padding: 8px 12px; background: var(--bg); border-radius: 8px;
+        }
+
+        .search-bar { flex: 1; min-width: 250px; display: flex; background: var(--bg); padding: 10px 15px; border-radius: 12px; }
+        .search-bar input { border: none; background: none; outline: none; width: 100%; margin-left: 10px; color: var(--text); }
+
+        /* Категории */
+        .categories-wrapper {
+            display: flex; gap: 10px; overflow-x: auto; padding: 15px 5%;
+            scrollbar-width: none; background: var(--bg);
+        }
+        .categories-wrapper::-webkit-scrollbar { display: none; }
+        .cat-btn {
+            background: var(--card-bg); color: var(--text); border: 1px solid var(--gray);
+            padding: 8px 20px; border-radius: 20px; cursor: pointer; white-space: nowrap; font-weight: 500;
+        }
+        .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Секции */
+        .section { display: none; padding: 10px 5% 20px; animation: fadeIn 0.3s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Сетка товаров */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; }
+
+        .product-card {
+            background: var(--card-bg); border-radius: 16px; padding: 15px;
+            position: relative; box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+        .product-card img { width: 100%; height: 160px; object-fit: contain; margin-bottom: 10px; border-radius: 8px; }
+        .product-title { font-size: 14px; height: 40px; overflow: hidden; margin-bottom: 10px; color: var(--text); }
+        .product-price { font-weight: 700; font-size: 18px; color: var(--text); margin-bottom: 15px; }
+
+        .btn-add { width: 100%; background: var(--primary); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-fav {
+            position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.9);
+            border: none; width: 32px; height: 32px; border-radius: 50%;
+            cursor: pointer; font-size: 16px; color: #ccc; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        body.dark-mode .btn-fav { background: rgba(0,0,0,0.6); color: #666; }
+        .btn-fav.active { color: var(--secondary); }
+
+        /* Списки (Корзина и Избранное) */
+        .list-item { display: flex; align-items: center; justify-content: space-between; background: var(--card-bg); padding: 15px; border-radius: 12px; margin-bottom: 10px; }
+        .list-item img { width: 60px; height: 60px; object-fit: contain; margin-right: 15px; border-radius: 8px; }
+        .btn-delete { background: none; border: none; color: #ef4444; font-size: 18px; cursor: pointer; padding: 10px; }
+
+        /* Профиль */
+        .auth-container { max-width: 400px; margin: 40px auto; background: var(--card-bg); padding: 30px; border-radius: 16px; text-align: center; }
+        .auth-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--gray); border-radius: 8px; background: var(--bg); color: var(--text); }
+        .theme-toggle { margin-top: 20px; padding: 10px; border-radius: 8px; border: 1px solid var(--gray); background: transparent; color: var(--text); cursor: pointer; width: 100%; font-weight: bold; }
+
+        /* Уведомления (Toast) */
+        #toast {
+            position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: #22c55e; color: white; padding: 12px 24px; border-radius: 30px;
+            font-weight: 600; font-size: 14px; box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 2000;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* Нижнее меню */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: var(--white); display: flex; justify-content: space-around;
+            padding: 12px 0; border-top: 1px solid rgba(0,0,0,0.05); z-index: 1000;
+        }
+        .nav-item { text-align: center; color: var(--gray); cursor: pointer; font-size: 12px; position: relative; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 5px; }
+        .badge { position: absolute; top: -5px; right: -10px; background: var(--secondary); color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; font-weight: bold; display: none; }
+
+        @media (max-width: 768px) {
+            header { flex-direction: column; align-items: flex-start; }
+            .search-bar { width: 100%; }
+            .products-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="logo">PrimeStore</div>
+        <div class="location" onclick="changeLocation()">
+            <i class="fa fa-map-marker-alt"></i> <span id="locText">Индербор</span>
+        </div>
+        <div class="search-bar">
+            <i class="fa fa-search" style="color: var(--gray);"></i>
+            <input type="text" placeholder="Искать товары..." onkeyup="filterProducts(this.value)">
+        </div>
+    </header>
+
+    <section id="catalog" class="section active">
+        <div class="categories-wrapper" id="categoriesBar">
+            <button class="cat-btn active" onclick="setCategory('Все')">🔥 Все товары</button>
+            <button class="cat-btn" onclick="setCategory('Электроника')">💻 Электроника</button>
+            <button class="cat-btn" onclick="setCategory('Одежда')">👕 Одежда</button>
+            <button class="cat-btn" onclick="setCategory('Косметика')">✨ Косметика</button>
+            <button class="cat-btn" onclick="setCategory('Спорт')">⚽ Спорт</button>
+            <button class="cat-btn" onclick="setCategory('Дом')">🏠 Для дома</button>
+        </div>
+        <div class="products-grid" id="productsList" style="margin-top: 15px;"></div>
+    </section>
+
+    <section id="favorites" class="section">
+        <h2 style="margin-bottom: 20px;">Мои желания <i class="fa fa-heart" style="color: var(--secondary);"></i></h2>
+        <div id="favList"></div>
+    </section>
+
+    <section id="cart" class="section">
+        <h2 style="margin-bottom: 20px;">Корзина</h2>
+        <div id="cartList"></div>
+        <div id="cartTotal" style="margin-top: 20px; background: var(--card-bg); padding: 20px; border-radius: 12px; display: none;">
+            <h3>Итого: <span id="totalSum">0</span> ₸</h3>
+            <button onclick="checkout()" style="width:100%; margin-top:15px; background:#25D366; color:white; border:none; padding:15px; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">
+                <i class="fab fa-whatsapp"></i> Оформить заказ
+            </button>
+        </div>
+    </section>
+
+    <section id="profile" class="section">
+        <div class="auth-container" id="loginForm">
+            <h2>Вход в аккаунт</h2>
+            <p style="color:var(--gray); margin: 10px 0 20px;">Сохраните свои данные для быстрых покупок</p>
+            <input type="text" id="userName" class="auth-input" placeholder="Ваше имя">
+            <input type="tel" id="userPhone" class="auth-input" placeholder="Номер телефона">
+            <button class="btn-add" onclick="login()">Войти</button>
+            <button class="theme-toggle" onclick="toggleTheme()"><i class="fa fa-moon"></i> Темная тема</button>
+        </div>
+        
+        <div class="auth-container" id="userProfile" style="display: none;">
+            <div style="font-size: 60px; color: var(--primary); margin-bottom: 15px;"><i class="fa fa-user-circle"></i></div>
+            <h2 id="profileName">Имя</h2>
+            <p id="profilePhone" style="color:var(--gray); margin-bottom: 20px;"></p>
+            <div style="text-align: left; margin-bottom: 20px; padding: 15px; background: var(--bg); border-radius: 8px;">
+                <p><strong>Город:</strong> <span id="profileLoc">Индербор</span></p>
+                <p><strong>Статус:</strong> Prime Клиент 🌟</p>
+            </div>
+            <button class="theme-toggle" onclick="toggleTheme()" style="margin-bottom: 10px;"><i class="fa fa-moon"></i> Сменить тему</button>
+            <button onclick="logout()" style="width:100%; background:#ef4444; color:white; border:none; padding:12px; border-radius:8px; cursor:pointer; font-weight:bold;">Выйти из аккаунта</button>
+        </div>
+    </section>
+
+    <div id="toast">Уведомление</div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="nav('catalog', this)"><i class="fa fa-home"></i> Главная</div>
+        <div class="nav-item" onclick="nav('favorites', this)">
+            <i class="fa fa-heart"></i> Избранное <span class="badge" id="favBadge">0</span>
+        </div>
+        <div class="nav-item" onclick="nav('cart', this)">
+            <i class="fa fa-shopping-cart"></i> Корзина <span class="badge" id="cartBadge">0</span>
+        </div>
+        <div class="nav-item" onclick="nav('profile', this)"><i class="fa fa-user"></i> Профиль</div>
+    </nav>
+</div>
+
+<script>
+    const MY_PHONE = "87751675418";
+    let locationCity = "Индербор";
+    let cart = [];
+    let favorites = new Set();
+    let currentUser = null;
+    let activeCategory = 'Все';
+    let db = [];
+
+    // ГЕНЕРАТОР БАЗЫ ДАННЫХ НА 150 ТОВАРОВ
+    function generateDatabase() {
+        const categoriesData = {
+            'Электроника': {
+                names: ['Смартфон Pro Max', 'Беспроводные наушники', 'Игровой Ноутбук', 'Умные часы Series', 'Планшет Ultra', 'Камера 4K', 'Игровая консоль'],
+                images: [
+                    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=300', // телефон
+                    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300', // наушники
+                    'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=300', // макбук
+                    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300', // часы
+                    'https://images.unsplash.com/photo-1606813907291-d86ebb9954ad?w=300'  // консоль
+                ],
+                priceRange: [50000, 700000]
+            },
+            'Одежда': {
+                names: ['Худи Oversize', 'Футболка базовая', 'Джинсы Classic', 'Кроссовки Urban', 'Спортивный костюм', 'Кепка New Era'],
+                images: [
+                    'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=300', // худи
+                    'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300', // футболка
+                    'https://images.unsplash.com/photo-1584735175315-9d5df23860e6?w=300', // кроссовки
+                    'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=300'  // кепка
+                ],
+                priceRange: [5000, 85000]
+            },
+            'Спорт': {
+                names: ['Мяч футбольный', 'Гантели разборные', 'Коврик для йоги', 'Бутсы Elite', 'Спортивная сумка', 'Перчатки для зала'],
+                images: [
+                    'https://images.unsplash.com/photo-1614632537190-23e4146777db?w=300', // мяч
+                    'https://images.unsplash.com/photo-1511886929837-354d827aae26?w=300', // бутсы
+                    'https://images.unsplash.com/photo-1515523110800-9415d13b84a8?w=300', // гантели
+                    'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=300'  // зал
+                ],
+                priceRange: [3000, 45000]
+            },
+            'Косметика': {
+                names: ['Сыворотка Skin1004', 'Тоник Bielenda', 'Маска Sadoer', 'Увлажняющий крем', 'Солнцезащитный крем SPF50', 'Патчи гидрогелевые'],
+                images: [
+                    'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=300', // сыворотка
+                    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=300', // тоник
+                    'https://images.unsplash.com/photo-1596462502278-27bf85033e5a?w=300', // маска
+                    'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=300'  // крем
+                ],
+                priceRange: [1500, 25000]
+            },
+            'Дом': {
+                names: ['Настольная лампа', 'Плед уютный', 'Органайзер', 'Набор посуды', 'Ароматизатор для дома', 'Термокружка'],
+                images: [
+                    'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=300', // лампа
+                    'https://images.unsplash.com/photo-1616486028091-665e777611ab?w=300', // интерьер
+                    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300', // кружка
+                    'https://images.unsplash.com/photo-1583847268964-b28e50b58b34?w=300'  // дом
+                ],
+                priceRange: [2000, 35000]
+            }
+        };
+
+        const cats = Object.keys(categoriesData);
+        let idCounter = 1;
+
+        // Создаем ровно 150 товаров
+        for(let i = 0; i < 150; i++) {
+            const cat = cats[i % cats.length]; // Распределяем поровну
+            const data = categoriesData[cat];
+            
+            const nameBase = data.names[Math.floor(Math.random() * data.names.length)];
+            const variant = ["(Черный)", "(Белый)", "V2", "Pro", "Lite", "Edition", ""][Math.floor(Math.random() * 7)];
+            const fullName = `${nameBase} ${variant}`.trim();
+            
+            const img = data.images[Math.floor(Math.random() * data.images.length)];
+            const price = Math.floor(Math.random() * (data.priceRange[1] - data.priceRange[0]) / 1000) * 1000 + data.priceRange[0];
+
+            db.push({ id: idCounter++, name: fullName, price: price, img: img, category: cat });
+        }
+    }
+
+    // Инициализация базы
+    generateDatabase();
+
+    // Система Уведомлений (Toast)
+    function showToast(message, bgColor = '#22c55e') {
+        const toast = document.getElementById('toast');
+        toast.innerText = message;
+        toast.style.background = bgColor;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Навигация
+    function nav(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        el.classList.add('active');
+        window.scrollTo(0,0);
+        if(id === 'favorites') renderFavorites();
+    }
+
+    // Категории
+    function setCategory(cat) {
+        activeCategory = cat;
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if(btn.innerText.includes(cat)) btn.classList.add('active');
+        });
+        filterProducts(document.querySelector('.search-bar input').value);
+    }
+
+    // Рендер каталога
+    function render(data) {
+        const container = document.getElementById('productsList');
+        if(data.length === 0) return container.innerHTML = "<p style='grid-column: 1/-1; text-align:center;'>Ничего не найдено</p>";
+        
+        container.innerHTML = data.map(p => {
+            const isFav = favorites.has(p.id) ? 'active fa-solid' : 'fa-regular';
+            return `
+            <div class="product-card">
+                <button class="btn-fav" onclick="toggleFav(${p.id})"><i id="heart-${p.id}" class="${isFav} fa-heart"></i></button>
+                <img src="${p.img}" loading="lazy">
+                <div class="product-title">${p.name}</div>
+                <div class="product-price">${p.price.toLocaleString()} ₸</div>
+                <button class="btn-add" onclick="addToCart(${p.id})">В корзину</button>
+            </div>
+        `}).join('');
+    }
+
+    function filterProducts(val) {
+        let filtered = db;
+        if(activeCategory !== 'Все') filtered = db.filter(p => p.category === activeCategory);
+        if(val) filtered = filtered.filter(p => p.name.toLowerCase().includes(val.toLowerCase()));
+        render(filtered);
+    }
+
+    // Избранное
+    function toggleFav(id) {
+        if(favorites.has(id)) {
+            favorites.delete(id);
+            showToast('Удалено из избранного', '#ef4444');
+        } else {
+            favorites.add(id);
+            showToast('Добавлено в избранное', '#ec4899');
+        }
+        
+        // Обновляем иконку сердечка на главной, если она есть
+        const heartEl = document.getElementById(`heart-${id}`);
+        if(heartEl) {
+            heartEl.className = favorites.has(id) ? 'active fa-solid fa-heart' : 'fa-regular fa-heart';
+            heartEl.parentElement.classList.toggle('active', favorites.has(id));
+        }
+        
+        updateBadges();
+        if(document.getElementById('favorites').classList.contains('active')) renderFavorites();
+    }
+
+    // Функция удаления ТОЛЬКО из избранного
+    function removeFromFav(id) {
+        favorites.delete(id);
+        showToast('Товар удален', '#ef4444');
+        
+        const heartEl = document.getElementById(`heart-${id}`);
+        if(heartEl) {
+            heartEl.className = 'fa-regular fa-heart';
+            heartEl.parentElement.classList.remove('active');
+        }
+        
+        updateBadges();
+        renderFavorites();
+    }
+
+    function renderFavorites() {
+        const container = document.getElementById('favList');
+        if(favorites.size === 0) {
+            container.innerHTML = "<div style='text-align:center; padding:50px; color:var(--gray);'><i class='fa fa-heart-broken' style='font-size:40px;'></i><p><br>Список пуст</p></div>";
+            return;
+        }
+        
+        const favData = db.filter(p => favorites.has(p.id));
+        container.innerHTML = favData.map(p => `
+            <div class="list-item">
+                <div style="display:flex; align-items:center;">
+                    <img src="${p.img}">
+                    <div>
+                        <div style="font-size:14px; margin-bottom:5px; color:var(--text);">${p.name}</div>
+                        <b style="color:var(--text);">${p.price.toLocaleString()} ₸</b>
+                    </div>
+                </div>
+                <div>
+                    <button onclick="addToCart(${p.id})" style="background:var(--primary); color:white; border:none; padding:8px 15px; border-radius:8px; margin-right: 10px; cursor:pointer;">Купить</button>
+                    <button class="btn-delete" onclick="removeFromFav(${p.id})"><i class="fa fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Корзина
+    function addToCart(id) {
+        cart.push(db.find(x => x.id === id));
+        updateBadges();
+        updateCartUI();
+        showToast('Товар добавлен в корзину', '#22c55e');
+    }
+
+    function updateCartUI() {
+        const list = document.getElementById('cartList');
+        const block = document.getElementById('cartTotal');
+        if(cart.length === 0) {
+            list.innerHTML = "<div style='text-align:center; padding:50px; color:var(--gray);'><i class='fa fa-shopping-cart' style='font-size:40px;'></i><p><br>Корзина пуста</p></div>";
+            block.style.display = "none";
+            return;
+        }
+
+        block.style.display = "block";
+        let sum = 0;
+        list.innerHTML = cart.map((item, i) => {
+            sum += item.price;
+            return `
+                <div class="list-item">
+                    <div style="display:flex; align-items:center;">
+                        <img src="${item.img}">
+                        <div><div style="font-size:14px; margin-bottom:5px; color:var(--text);">${item.name}</div><b style="color:var(--text);">${item.price.toLocaleString()} ₸</b></div>
+                    </div>
+                    <button class="btn-delete" onclick="cart.splice(${i}, 1); updateCartUI(); updateBadges();"><i class="fa fa-trash"></i></button>
+                </div>
+            `;
+        }).join('');
+        document.getElementById('totalSum').innerText = sum.toLocaleString();
+    }
+
+    function updateBadges() {
+        const cBadge = document.getElementById('cartBadge');
+        const fBadge = document.getElementById('favBadge');
+        cBadge.innerText = cart.length; cBadge.style.display = cart.length > 0 ? 'block' : 'none';
+        fBadge.innerText = favorites.size; fBadge.style.display = favorites.size > 0 ? 'block' : 'none';
+    }
+
+    // Локация и WhatsApp
+    function changeLocation() {
+        const newLoc = prompt("Введите ваш город:", locationCity);
+        if (newLoc && newLoc.trim() !== "") {
+            locationCity = newLoc;
+            document.getElementById('locText').innerText = locationCity;
+            document.getElementById('profileLoc').innerText = locationCity;
+        }
+    }
+
+    function checkout() {
+        let msg = `🛍 *Заказ с PrimeStore*\n📍 Город: ${locationCity}\n`;
+        if(currentUser) msg += `👤 Клиент: ${currentUser.name} (${currentUser.phone})\n\n`;
+        else msg += `\n`;
+        
+        cart.forEach((item, i) => msg += `▪️ ${item.name} - ${item.price} ₸\n`);
+        msg += `\n💳 *К оплате: ${document.getElementById('totalSum').innerText} ₸*`;
+        window.open(`https://wa.me/${MY_PHONE}?text=${encodeURIComponent(msg)}`);
+    }
+
+    // Профиль и Тема
+    function login() {
+        const n = document.getElementById('userName').value;
+        const p = document.getElementById('userPhone').value;
+        if(!n || !p) return showToast('Введите данные', '#ef4444');
+        
+        currentUser = { name: n, phone: p };
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('userProfile').style.display = 'block';
+        document.getElementById('profileName').innerText = n;
+        document.getElementById('profilePhone').innerText = p;
+        showToast(`Добро пожаловать, ${n}!`);
+    }
+
+    function logout() {
+        currentUser = null;
+        document.getElementById('userName').value = ''; document.getElementById('userPhone').value = '';
+        document.getElementById('loginForm').style.display = 'block'; document.getElementById('userProfile').style.display = 'none';
+    }
+
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        const isDark = document.body.classList.contains('dark-mode');
+        showToast(isDark ? 'Включена темная тема 🌙' : 'Включена светлая тема ☀️', isDark ? '#374151' : '#f59e0b');
+    }
+
+    // Запуск
+    render(db);
+</script>
+
+</body>
+</html>
